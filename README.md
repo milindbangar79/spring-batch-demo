@@ -34,3 +34,11 @@ mvn spring-boot:run -Dspring-boot.run.arguments="businessDate=2026-12-24 --demo.
 Re-running a COMPLETED `businessDate` is refused by Spring Batch; a new run id with the same date is a no-op.
 
 `mvn test` runs the pattern tests on a 100k-row dataset.
+
+## Kubernetes
+`Dockerfile` and `k8s/` run the job nightly as a CronJob (22:00 IST, no overlapping runs) with a one-off `Job` for
+manual dates. See DESIGN.md section 11 for the settings and what has and has not been verified.
+```
+kubectl apply -k k8s
+kubectl create -f k8s/job.yaml   # manual run for the date set in the file
+```

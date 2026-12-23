@@ -1,0 +1,11 @@
+# H2 file mode allows ONE process at a time, so the volume is ReadWriteOnce and the CronJob forbids overlap.
+# Moving to PostgreSQL removes both constraints (and is required for parallel or partitioned runs).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: accrual-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 5Gi

@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: accrual-config
+data:
+  # Spring relaxed binding: SPRING_DATASOURCE_URL -> spring.datasource.url, etc.
+  SPRING_DATASOURCE_URL: "jdbc:h2:file:/data/batchdb;DB_CLOSE_ON_EXIT=FALSE"
+  BATCH_CHUNK_SIZE: "1000"
+  BATCH_SKIP_LIMIT: "200"
+  TZ: "Asia/Kolkata"
+  JAVA_TOOL_OPTIONS: "-Xmx384m"

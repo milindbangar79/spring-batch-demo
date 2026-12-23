@@ -1,0 +1,42 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: accrual-daily
+spec:
+  schedule: "0 22 * * *"            # 22:00 daily; leaves room for retries before midnight (see DESIGN.md)
+  timeZone: "Asia/Kolkata"
+  concurrencyPolicy: Forbid         # never two runs at once: H2 file lock, and no overlapping accrual
+  startingDeadlineSeconds: 3600     # skip a run that could not start within an hour of its slot
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 2               # a retry pod resumes the failed execution from its last committed chunk
+      activeDeadlineSeconds: 7200
+      ttlSecondsAfterFinished: 172800
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            fsGroup: 1000
+          containers:
+            - name: accrual
+              image: ghcr.io/milindbangar79/spring-batch-demo:latest
+              imagePullPolicy: IfNotPresent
+              # businessDate = today in the pod's TZ. Same date on retry => same JobInstance => resume.
+              command: ["sh", "-c", "exec java -jar /app/app.jar businessDate=$(date +%F)"]
+              envFrom:
+                - configMapRef:
+                    name: accrual-config
+              resources:
+                requests: {cpu: 500m, memory: 512Mi}
+                limits: {memory: 768Mi}
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: accrual-data

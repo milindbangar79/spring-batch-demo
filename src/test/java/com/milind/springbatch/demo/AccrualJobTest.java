@@ -9,6 +9,7 @@ import com.milind.springbatch.demo.batch.CrashSwitch;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.batch.core.ExitStatus;
 import org.springframework.batch.core.BatchStatus;
@@ -20,14 +21,18 @@ import org.springframework.batch.core.launch.JobOperator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** 100,000 synthetic accounts (2 without a rate) instead of 1M, so the suite stays fast. */
 @SpringBootTest(properties = {
         "spring.batch.job.enabled=false",
         "spring.datasource.url=jdbc:h2:mem:accrual-it;DB_CLOSE_DELAY=-1",
-        "spring.liquibase.parameters.seed.rows=100000"
+        "spring.liquibase.parameters.seed.rows=100000",
+        "logging.level.org.springframework.jdbc.core.JdbcTemplate=DEBUG" // lets the keyset test see the SQL
 })
+@ExtendWith(OutputCaptureExtension.class)
 class AccrualJobTest {
 
     private static final int ROWS = 100_000;
@@ -86,6 +91,29 @@ class AccrualJobTest {
         // the failed chunk + everything after was processed; nothing re-read from row 1
         assertThat(restarted.getStepExecutions().iterator().next().getReadCount()).isLessThan(ROWS - 40_000);
         assertThat(count("select count(*) from accounts where last_accrual_date = date '2026-12-24'"))
+                .isEqualTo(ROWS - BAD_ROWS);
+    }
+
+    /** Pattern 3: the reader must page by key (id > ?), never by OFFSET, and must not skip rows it never processed. */
+    @Test
+    void readerPagesByKeyNotOffset(CapturedOutput output) throws Exception {
+        JobExecution exec = jobOperator.start(accrualJob, params("2026-12-26"));
+        assertThat(exec.getStatus()).isEqualTo(BatchStatus.COMPLETED);
+
+        var pageQueries = output.getAll().lines()
+                .filter(l -> l.contains("Executing prepared SQL statement"))
+                .filter(l -> l.toLowerCase().contains("from accounts"))
+                .toList();
+
+        assertThat(pageQueries).isNotEmpty();
+        assertThat(pageQueries).noneMatch(l -> l.toLowerCase().contains("offset"));
+        assertThat(pageQueries).allMatch(l -> l.toLowerCase().contains("order by id"));
+        // first page has no key bound; every later page continues after the last id read
+        assertThat(pageQueries).anyMatch(l -> l.contains("id > ?"));
+        assertThat(pageQueries.stream().filter(l -> l.contains("id > ?")).count())
+                .isGreaterThanOrEqualTo(ROWS / 1000 - 1);
+        // outcome check: the OFFSET bug would silently skip rows while the job still reports COMPLETED
+        assertThat(count("select count(*) from accounts where last_accrual_date = date '2026-12-26'"))
                 .isEqualTo(ROWS - BAD_ROWS);
     }
 
