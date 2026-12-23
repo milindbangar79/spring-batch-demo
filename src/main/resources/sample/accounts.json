@@ -1,0 +1,7 @@
+[
+  {"id": 1, "balance": 1250.50, "annualRate": 0.0425},
+  {"id": 2, "balance": 98000.00, "annualRate": 0.0310},
+  {"id": 3, "balance": 410.25, "annualRate": null},
+  {"id": 4, "balance": 15000.00, "annualRate": 0.0500},
+  {"id": 5, "balance": 720.10, "annualRate": 0.0150}
+]

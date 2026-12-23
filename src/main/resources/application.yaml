@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: spring-batch-demo
+  datasource:
+    # File mode: the 1M seeded rows AND Spring Batch metadata survive restarts (pattern 4).
+    url: jdbc:h2:file:./data/batchdb;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+  batch:
+    job:
+      # accrualJob (DB) by default; switch with --job=jsonAccrualJob
+      name: ${job:accrualJob}
+    jdbc:
+      initialize-schema: always
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    parameters:
+      seed.rows: 1000000
+
+batch:
+  chunk-size: 1000
+  skip-limit: 100
+
+logging:
+  level:
+    liquibase: INFO
+    org.springframework.batch: INFO
