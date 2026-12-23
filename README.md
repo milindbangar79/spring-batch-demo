@@ -9,7 +9,7 @@ article *Stop Looping Over a Million Rows: 5 Batch Processing Patterns*.
 | 2 | Commit per chunk (1,000) + JDBC batch writes | `AccrualJobConfig.accrueInterest` / `accrualWriter` |
 | 3 | Page by key (`id > :lastId`), never `OFFSET` | `sortKeys(id ASC)` on the reader |
 | 4 | Restart resumes, rerun is harmless | file-based H2 job repository + `last_accrual_date < :businessDate` guard |
-| 5 | Skip bad rows (limit 100) + quarantine, retry transient errors | `faultTolerant()`, `QuarantineSkipListener` |
+| 5 | Skip bad rows (limit 200) + quarantine, retry transient errors | `faultTolerant()`, `QuarantineSkipListener` |
 
 ## Data
 H2 in file mode (`./data/batchdb`). Liquibase creates the tables and `002-seed-accounts.sql` (DML) inserts

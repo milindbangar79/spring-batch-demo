@@ -251,7 +251,7 @@ flowchart TD
     F --> G[Process exits when the job ends]
 ```
 
-Because the DB is a file and Liquibase records the seed, the 1M rows are loaded once. Delete `./data` to reseed.
+Because the DB is a file and Liquibase records the seed, the 5M rows are loaded once. Delete `./data` to reseed.
 After a run, accounts carry the new `last_accrual_date`, so use a later `businessDate` for the next run.
 
 ## 9. Testing
