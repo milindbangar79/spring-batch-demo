@@ -1,0 +1,7 @@
+# kubectl apply -k k8s   (installs the config, volume and the nightly CronJob; job.yaml is for manual runs)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - configmap.yaml
+  - pvc.yaml
+  - cronjob.yaml

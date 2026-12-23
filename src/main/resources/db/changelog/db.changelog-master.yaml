@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - property:
+      name: seed.rows
+      value: 5000000
+      global: true
+  - include:
+      file: db/changelog/001-schema.xml
+  - include:
+      file: db/changelog/002-seed-accounts.sql
