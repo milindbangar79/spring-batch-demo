@@ -65,7 +65,7 @@ public class AccrualJobConfig {
                         JdbcBatchItemWriter<Accrual> accrualWriter,
                         QuarantineSkipListener quarantineListener,
                         @Value("${batch.chunk-size:1000}") int chunkSize,
-                        @Value("${batch.skip-limit:100}") long skipLimit) {
+                        @Value("${batch.skip-limit:200}") long skipLimit) {
         return new StepBuilder("accrueInterest", jobRepository)
                 .<Account, Accrual>chunk(chunkSize)
                 // Explicit: Batch 6's chunk builder otherwise falls back to a resourceless transaction manager.

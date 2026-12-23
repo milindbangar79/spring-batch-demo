@@ -1,7 +1,7 @@
 databaseChangeLog:
   - property:
       name: seed.rows
-      value: 1000000
+      value: 5000000
       global: true
   - include:
       file: db/changelog/001-schema.xml

@@ -1,11 +1,18 @@
 # Design
 
-End-of-day interest accrual over 1,000,000 accounts on Spring Boot 4.2.0 / Spring Batch 6, built from the article
+End-of-day interest accrual over 5,000,000 accounts on Spring Boot 4.2.0 / Spring Batch 6, built from the article
 *Stop Looping Over a Million Rows: 5 Batch Processing Patterns Senior Devs Use Instead*. A second job shows the
 same pipeline over a JSON file.
 
-Measured on this project (H2 file DB, `-Xmx256m`): 1,000,000 read, 999,975 written, 25 skipped, 1,000 commits,
-about 10 s for the step.
+Measured on this project (H2 file DB, `-Xmx256m`, 5,000,000 rows, 1,000-row chunks):
+
+| Job | Read | Written | Skipped | Commits | Step time |
+|---|---|---|---|---|---|
+| `accrualJob` (DB) | 5,000,000 | 4,999,875 | 125 | 5,000 | about 50 s |
+| `jsonAccrualJob` (260 MB file in, 333 MB out) | 5,000,000 | 4,999,875 | 125 | 5,000 | about 21 s |
+
+The seed took about 33 s. The JSON input comes from `tools/JsonAccountGenerator`, a standalone class with the
+same balance and rate formulas as the SQL seed.
 
 ## 1. Components
 
@@ -47,6 +54,7 @@ flowchart LR
 | `QuarantineSkipListener` | Inserts each skipped account into `accrual_quarantine` |
 | `JobSummaryListener` | Logs read/write/skip/commit/rollback counts after each job |
 | `CrashSwitch` | Demo and test hook. Makes the processor throw a non-skippable error at a chosen account id |
+| `JsonAccountGenerator` | Standalone tool that streams a JSON array of N accounts to a file, for the JSON job |
 | `Account`, `Accrual` | Immutable records: input row and computed interest |
 
 ## 2. Data model and schema ownership
@@ -85,8 +93,8 @@ erDiagram
 ```
 
 **Seed (DML).** `002-seed-accounts.sql` is one set-based `INSERT ... SELECT ... FROM SYSTEM_RANGE(1, ${seed.rows})`.
-Balances and rates are deterministic functions of the id. Every 40,000th account has a null rate, which gives 25 bad
-rows per 1M. `seed.rows` defaults to 1,000,000 and tests override it to 100,000.
+Balances and rates are deterministic functions of the id. Every 40,000th account has a null rate, which gives 125 bad
+rows per 5M, so the skip limit is 200. `seed.rows` defaults to 5,000,000 and tests override it to 100,000.
 
 ## 3. Patterns applied
 
@@ -145,7 +153,7 @@ chunk, never leave a position that disagrees with the data.
 sequenceDiagram
     participant S as ChunkOrientedStep
     participant PR as InterestProcessor
-    participant SP as SkipPolicy (limit 100)
+    participant SP as SkipPolicy (limit 200)
     participant L as QuarantineSkipListener
     participant Q as accrual_quarantine
     participant W as Writer
@@ -228,7 +236,7 @@ sequenceDiagram
     end
 ```
 
-The JSON job is a placeholder: it has no retry policy and does not touch `accounts`. Swap the reader and writer,
+The JSON job is a placeholder (the reader streams the array, so a 5M-record file runs in a 256 MB heap): it has no retry policy and does not touch `accounts`. Swap the reader and writer,
 or the `Account` and `Accrual` records, to match a real feed.
 
 ## 8. Startup flow
@@ -237,7 +245,7 @@ or the `Account` and `Accrual` records, to match a real feed.
 flowchart TD
     A[App starts] --> B["Hikari pool on jdbc:h2:file"]
     B --> C["Liquibase: 001-schema.xml"]
-    C --> D["Liquibase: 002 seed, seed.rows = 1,000,000 rows<br/>runs once, recorded in DATABASECHANGELOG"]
+    C --> D["Liquibase: 002 seed, seed.rows = 5,000,000 rows<br/>runs once, recorded in DATABASECHANGELOG"]
     B --> E["Spring Batch schema initializer<br/>creates BATCH tables"]
     D & E --> F[Boot job runner runs the job named by spring.batch.job.name]
     F --> G[Process exits when the job ends]

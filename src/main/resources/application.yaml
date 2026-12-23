@@ -15,11 +15,11 @@ spring:
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
     parameters:
-      seed.rows: 1000000
+      seed.rows: 5000000
 
 batch:
   chunk-size: 1000
-  skip-limit: 100
+  skip-limit: 200
 
 logging:
   level:

@@ -64,7 +64,7 @@ public class JsonJobConfig {
                             JsonFileItemWriter<Accrual> jsonAccrualWriter,
                             QuarantineSkipListener quarantineListener,
                             @Value("${batch.chunk-size:1000}") int chunkSize,
-                            @Value("${batch.skip-limit:100}") long skipLimit) {
+                            @Value("${batch.skip-limit:200}") long skipLimit) {
         return new StepBuilder("jsonAccrueInterest", jobRepository)
                 .<Account, Accrual>chunk(chunkSize)
                 .transactionManager(txManager)
